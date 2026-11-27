@@ -14,7 +14,7 @@ import type {
   Failure,
 } from "../shared/protocol";
 
-// A load the page's resource timing lists: id is its place in that list, time epoch ms, status null when the browser withholds it (a cross-origin load).
+// A load the page's resource timing lists: id is its place in that list, time epoch ms, status null when nothing reports it.
 export type Resource = {
   id: number;
   url: string;
@@ -60,17 +60,38 @@ function listResources() {
   }));
 }
 
+// The body the capture kept for a load, found by trying each method, since resource timing does not say which one a load used.
+function recordFor(resource: Resource) {
+  let capturing = false;
+
+  for (let method of methods) {
+    let answer = takeBody(resource.url, method, resource.time);
+    capturing = answer.capturing;
+
+    if (answer.record) return answer;
+  }
+
+  return { ok: true as const, capturing, record: null };
+}
+
+let captured = new Set(["fetch", "xmlhttprequest"]);
+
 function handleHost(request: HostRequest): HostResponse | Failure {
   if (request.op === "resources") {
     let pattern = request.pattern;
     let kept = listResources().filter(
       (resource) => pattern === null || resource.url.includes(pattern),
     );
-    return {
-      ok: true,
-      resources: kept.slice(-request.limit),
-      matched: kept.length,
-    };
+    // WebKit's resource timing has no responseStatus, so a fetch or XMLHttpRequest call takes its status from the capture.
+    let resources = kept.slice(-request.limit).map((resource) => ({
+      ...resource,
+      status:
+        resource.status ??
+        (captured.has(resource.kind)
+          ? (recordFor(resource).record?.status ?? null)
+          : null),
+    }));
+    return { ok: true, resources, matched: kept.length };
   }
 
   if (request.op === "resourceBody") {
@@ -83,17 +104,7 @@ function handleHost(request: HostRequest): HostResponse | Failure {
         code: "invalid_argument",
       };
 
-    let capturing = false;
-
-    // Resource timing does not say which method a load used.
-    for (let method of methods) {
-      let answer = takeBody(resource.url, method, resource.time);
-      capturing = answer.capturing;
-
-      if (answer.record) return answer;
-    }
-
-    return { ok: true, capturing, record: null };
+    return recordFor(resource);
   }
 
   if (request.op === "refAt") {
