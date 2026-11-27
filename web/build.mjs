@@ -30,6 +30,13 @@ await build({
   outfile: "../extension/main.js",
   format: "iife",
 });
+// A WKWebView host injects this into a content world of its own, beside main.js in the page's world.
+await build({
+  ...shared,
+  entryPoints: ["src/webview/index.ts"],
+  outfile: "../build/webview/content.js",
+  format: "iife",
+});
 await build({
   ...shared,
   entryPoints: ["src/background/index.ts"],
