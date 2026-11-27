@@ -115,6 +115,16 @@ private struct MenuBarMenu: View {
 
   var body: some View {
     @Bindable var model = model
+    if !model.axTrusted {
+      Button("Grant Accessibility…", systemImage: "exclamationmark.triangle.fill") { model.requestAccessibility() }
+    }
+
+    if model.extensionEnabled != true {
+      Button("Enable Safari Extension…", systemImage: "exclamationmark.triangle.fill") { Task { await model.openExtensionSettings() } }
+    }
+
+    if model.setupIssues > 0 { Divider() }
+
     Toggle("Enable MCP Server", isOn: $model.serverEnabled)
     Divider()
     SetUpClientMenu(model: model)

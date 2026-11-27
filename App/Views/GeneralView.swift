@@ -32,16 +32,18 @@ struct GeneralView: View {
 
       Section("Status") {
         LabeledContent {
-          if !model.axTrusted { Button("Grant…") { model.requestAccessibility() } }
+          if !model.axTrusted { Button("Grant…") { model.requestAccessibility() }.buttonStyle(.borderedProminent) }
         } label: {
-          Text("Accessibility")
-          Text(model.axTrusted ? "Granted" : "Not granted")
+          StatusLabel(title: "Accessibility", detail: model.axTrusted ? "Granted" : "Not granted", ok: model.axTrusted)
         }
         LabeledContent {
-          Button("Safari Settings…") { Task { await model.openExtensionSettings() } }
+          if model.extensionEnabled == true {
+            Button("Safari Settings…") { Task { await model.openExtensionSettings() } }
+          } else {
+            Button("Safari Settings…") { Task { await model.openExtensionSettings() } }.buttonStyle(.borderedProminent)
+          }
         } label: {
-          Text("Safari Extension")
-          Text(model.extensionState.capitalized)
+          StatusLabel(title: "Safari Extension", detail: model.extensionState.capitalized, ok: model.extensionEnabled == true)
         }
         LabeledContent {
           Text(model.build ?? "None").textSelection(.enabled)
@@ -71,5 +73,21 @@ struct GeneralView: View {
     let transport = model.transport
     let seen = transport.lastSeen.map { "seen \(Int(now.timeIntervalSince($0)))s ago" } ?? "never seen"
     return transport.openPollCount > 0 ? "Extension reachable, \(seen)" : "Extension not reachable, \(seen)"
+  }
+}
+
+private struct StatusLabel: View {
+  let title: String
+  let detail: String
+  let ok: Bool
+
+  var body: some View {
+    if ok {
+      Text(title)
+      Text(detail)
+    } else {
+      Label { Text(title) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+      Text(detail).foregroundStyle(.orange)
+    }
   }
 }
