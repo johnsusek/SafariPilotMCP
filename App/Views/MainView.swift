@@ -25,7 +25,6 @@ struct MainView: View {
     NavigationSplitView {
       List(Pane.allCases, selection: Binding(get: { pane }, set: { selected in if let selected { pane = selected } })) { item in
         Label(item.title, systemImage: item.symbol)
-          .badge(item == .general ? model.setupIssues : 0)
       }
       .navigationSplitViewColumnWidth(min: 170, ideal: 190)
     } detail: {

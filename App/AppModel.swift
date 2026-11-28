@@ -61,8 +61,6 @@ final class AppModel {
   private var lastEnded: (label: String, start: Date, end: Date)?
 
   var buildMismatch: BuildMismatch? { extensionBuild?.mismatch(app: build) }
-  /// Setup steps still missing, which keep every page command from working.
-  var setupIssues: Int { (axTrusted ? 0 : 1) + (extensionEnabled == true ? 0 : 1) }
 
   var extensionState: String {
     if let extensionError { return "unknown (\(extensionError))" }

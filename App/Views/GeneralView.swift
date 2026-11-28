@@ -32,16 +32,12 @@ struct GeneralView: View {
 
       Section("Status") {
         LabeledContent {
-          if !model.axTrusted { Button("Grant…") { model.requestAccessibility() }.buttonStyle(.borderedProminent) }
+          if !model.axTrusted { Button("Grant…") { model.requestAccessibility() } }
         } label: {
           StatusLabel(title: "Accessibility", detail: model.axTrusted ? "Granted" : "Not granted", ok: model.axTrusted)
         }
         LabeledContent {
-          if model.extensionEnabled == true {
-            Button("Safari Settings…") { Task { await model.openExtensionSettings() } }
-          } else {
-            Button("Safari Settings…") { Task { await model.openExtensionSettings() } }.buttonStyle(.borderedProminent)
-          }
+          Button("Safari Settings…") { Task { await model.openExtensionSettings() } }
         } label: {
           StatusLabel(title: "Safari Extension", detail: model.extensionState.capitalized, ok: model.extensionEnabled == true)
         }
@@ -86,7 +82,7 @@ private struct StatusLabel: View {
       Text(title)
       Text(detail)
     } else {
-      Label { Text(title) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+      Text("\(Text(Image(systemName: "exclamationmark.triangle.fill")).foregroundStyle(.orange)) \(title)")
       Text(detail).foregroundStyle(.orange)
     }
   }
