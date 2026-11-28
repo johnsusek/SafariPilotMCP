@@ -201,13 +201,19 @@ async function dispatch(command: NativeCommand): Promise<CommandResponse> {
       );
       return only ? found : null;
     };
+    // A fixed size, since Safari otherwise copies the frame of the last window the user resized.
     // As the front app Safari shows a new window over its others despite focused: false, so the window that was in front is focused again.
     // Never while Safari is behind another app, where focusing a window could bring Safari forward.
     let newWindow = async (data: { url?: string; tabId?: number }) => {
       let front = command.safariFrontmost
         ? await browser.windows.getLastFocused().catch(() => null)
         : null;
-      let created = await browser.windows.create({ ...data, focused: false });
+      let created = await browser.windows.create({
+        ...data,
+        focused: false,
+        width: 1280,
+        height: 800,
+      });
 
       // That window may have closed meanwhile (an orphan sweep right after launch), leaving nothing to focus.
       if (front)

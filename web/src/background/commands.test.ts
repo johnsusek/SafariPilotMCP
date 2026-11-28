@@ -335,6 +335,8 @@ describe("runCommand", () => {
     expect(fake.windows.create).toHaveBeenCalledWith({
       url: undefined,
       focused: false,
+      width: 1280,
+      height: 800,
     });
     expect(fake.tabs.create).toHaveBeenCalledWith({
       windowId: 3,
@@ -396,6 +398,8 @@ describe("runCommand", () => {
     expect(fake.windows.create).toHaveBeenLastCalledWith({
       tabId: 9,
       focused: false,
+      width: 1280,
+      height: 800,
     });
     expect(result).toMatchObject({ ok: true, tab: { id: 9, windowId: 3 } });
   });
