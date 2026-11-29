@@ -86,6 +86,8 @@ jobs:
         run: |
           brew install --quiet xcodegen
           npm --prefix web ci --silent
+          # xcodegen lists extension/ at generate time, so the bundles must exist first.
+          npm --prefix web run --silent build
           xcodegen generate --quiet
           xcodebuild archive -quiet -project SafariPilot.xcodeproj -scheme SafariPilot -configuration Release -destination 'generic/platform=macOS' -archivePath "$OUT/SafariPilot.xcarchive" -derivedDataPath "$DERIVED" \
             CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=Developer ID Application" "DEVELOPMENT_TEAM=$TEAM_ID" "OTHER_CODE_SIGN_FLAGS=--keychain $KEYCHAIN" \
@@ -116,6 +118,11 @@ jobs:
           EOF
           xcodebuild -exportArchive -quiet -archivePath "$OUT/SafariPilot.xcarchive" -exportPath "$OUT/export" -exportOptionsPlist "$OUT/ExportOptions.plist"
           codesign --verify --deep --strict "$OUT/export/SafariPilot.app"
+          resources="$OUT/export/SafariPilot.app/Contents/PlugIns/SafariPilotExtension.appex/Contents/Resources"
+
+          for file in manifest.json background.js content.js main.js build.json; do
+            [[ -s $resources/$file ]] || { echo "app extension is missing $file" >&2; exit 1; }
+          done
 
       - name: Build DMG
         run: |

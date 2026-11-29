@@ -35,5 +35,6 @@ jobs:
       - name: Swift tests
         run: |
           brew install --quiet xcodegen
+          npm --prefix web run --silent build
           xcodegen generate --quiet
           xcodebuild test -quiet -project SafariPilot.xcodeproj -scheme SafariPilot -destination 'platform=macOS' -derivedDataPath build/TestData CODE_SIGNING_ALLOWED=NO
