@@ -303,9 +303,15 @@ export function inFrame(failure: ContentResponse, path: Path): Failure {
 export async function owner(send: Send, ref: RefPath) {
   let path = parsePath(ref);
 
-  if (!path.frames.length) return { path, frameId: 0 };
+  if (!path.frames.length)
+    return {
+      path,
+      frameId: 0,
+      view: { offset: { left: 0, top: 0 }, clip: null },
+    };
 
-  return { path, frameId: (await walkPath(send, path.frames, false)).frameId };
+  let { frameId, view } = await walkPath(send, path.frames, false);
+  return { path, frameId, view };
 }
 
 // label names the frame in page text: its host, or srcdoc or about:blank.

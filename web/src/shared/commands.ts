@@ -30,7 +30,8 @@ export type RefPath = string;
 export type PageRequest =
   | { op: "ping" }
   | { op: "snapshot" }
-  | { op: "locate"; ref: RefPath }
+  // mark draws where the action about to run lands, when the element is in view.
+  | { op: "locate"; ref: RefPath; mark: "click" | "type" | null }
   // watch is the ref an action targets: its frame is always read, and its events carry onTarget.
   | { op: "events"; clear: boolean; arm: boolean; watch: RefPath | null }
   | { op: "inspect"; ref: RefPath }

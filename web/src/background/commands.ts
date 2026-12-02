@@ -341,15 +341,15 @@ async function dispatch(command: NativeCommand): Promise<CommandResponse> {
       code: "tab_unavailable",
     };
 
-  // The glow is hidden for the capture, so the screenshot shows the page as it is.
-  let glow = async (shown: boolean) =>
+  // The overlay is hidden for the capture, so the screenshot shows the page as it is.
+  let overlay = async (shown: boolean) =>
     isPilot(tab.id) &&
     browser.tabs
-      .sendMessage(tab.id, { op: "glow", shown } satisfies ContentRequest, {
+      .sendMessage(tab.id, { op: "overlay", shown } satisfies ContentRequest, {
         frameId: 0,
       })
       .catch(() => {});
-  await glow(false);
+  await overlay(false);
 
   try {
     let dataUrl = await browser.tabs
@@ -357,7 +357,7 @@ async function dispatch(command: NativeCommand): Promise<CommandResponse> {
       .catch(refusing(tab.id, tab.url));
     return { ok: true, dataUrl, tab: await tabInfo(tab) };
   } finally {
-    await glow(true);
+    await overlay(true);
   }
 }
 

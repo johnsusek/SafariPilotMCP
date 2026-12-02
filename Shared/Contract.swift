@@ -270,9 +270,12 @@ enum TextFormat: String, Codable, Sendable, CaseIterable { case text, markdown }
 enum HistoryDirection: String, Codable, Sendable { case back, forward }
 
 enum ContentRequest: Equatable, Sendable {
+  enum Mark: String, Sendable { case click, type }
+
   case ping
   case snapshot
-  case locate(ref: PageRef)
+  /// mark draws where the action about to run lands, for the person watching the pilot window.
+  case locate(ref: PageRef, mark: Mark?)
   /// watch is the ref an action targets: its frame is always read and its events carry onTarget.
   case events(clear: Bool, arm: Bool, watch: PageRef?)
   case inspect(ref: PageRef)
@@ -313,7 +316,7 @@ enum ContentRequest: Equatable, Sendable {
     switch self {
     case .ping: ["op": "ping"]
     case .snapshot: ["op": "snapshot"]
-    case let .locate(ref): ["op": "locate", "ref": .string(ref.description)]
+    case let .locate(ref, mark): ["op": "locate", "ref": .string(ref.description), "mark": mark.map { .string($0.rawValue) } ?? .null]
     case let .events(clear, arm, watch): ["op": "events", "clear": .bool(clear), "arm": .bool(arm), "watch": watch.map { .string($0.description) } ?? .null]
     case let .inspect(ref): ["op": "inspect", "ref": .string(ref.description)]
     case let .setValue(ref, value): ["op": "setValue", "ref": .string(ref.description), "value": .string(value)]

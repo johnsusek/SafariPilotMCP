@@ -79,7 +79,7 @@ browser.tabs.onUpdated.addListener((_tabId, change) => {
   if (change.status === "complete") wake("tabs.onUpdated");
 });
 browser.tabs.onCreated.addListener(pilotOpened);
-// A pilot tab's top frame asks as it loads, so its glow shows from the start of each page.
+// A pilot tab's top frame asks as it loads, so its overlay shows from the start of each page.
 browser.runtime.onMessage.addListener(
   (message: PilotedQuery, sender: chrome.runtime.MessageSender) => {
     if (message?.op !== "piloted") return undefined;

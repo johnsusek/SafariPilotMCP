@@ -9,6 +9,11 @@ export type Rect = {
 };
 export type Point = { left: number; top: number };
 
+export type Mark =
+  | { kind: "click"; point: Point }
+  | { kind: "type"; rect: Rect }
+  | { kind: "drag"; from: Point; to: Point };
+
 export type Viewport = {
   innerWidth: number;
   innerHeight: number;
@@ -66,8 +71,10 @@ export type PilotedQuery = { op: "piloted" };
 
 export type ContentRequest =
   | { op: "ping" }
-  // Shows or hides the glow that marks a pilot tab; only the top frame draws it.
-  | { op: "glow"; shown: boolean }
+  // Shows or hides the overlay that marks a pilot tab; only the top frame draws it.
+  | { op: "overlay"; shown: boolean }
+  // Briefly marks where an action lands, in top-frame CSS px; only the top frame draws it.
+  | { op: "mark"; mark: Mark }
   | { op: "snapshot" }
   // clip limits the points tried to that part of this frame (what its ancestors leave visible); scroll false skips centering the element.
   | { op: "locate"; ref: number; clip: Rect | null; scroll: boolean }
@@ -239,6 +246,9 @@ export type DragResult = {
   html5: boolean;
   dropped: boolean;
   dispatched: { type: string; canceled: boolean; count: number }[];
+  // Where the drag started and ended, in this frame's CSS px.
+  start: Point;
+  end: Point;
 };
 // One key press: key is a named key such as Enter or the printable character, character is set for printable keys.
 export type KeyPress = {
@@ -454,11 +464,11 @@ export type DiffResult = {
   settled: boolean;
 };
 
-export type GlowResult = { ok: true };
+export type OverlayResult = { ok: true };
 
 export type ContentResponse =
   | Failure
-  | GlowResult
+  | OverlayResult
   | PingResult
   | SnapshotResult
   | LocateResult

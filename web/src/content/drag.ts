@@ -245,5 +245,7 @@ export async function drag(
     html5: source !== null,
     dropped,
     dispatched,
+    start,
+    end,
   };
 }

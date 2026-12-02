@@ -14,6 +14,7 @@ let shared = {
   bundle: true,
   target: "safari17",
   logLevel: "info",
+  loader: { ".svg": "text" },
 };
 
 // The content script loads into every frame, ads included, so it carries no inline sourcemap.

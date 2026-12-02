@@ -223,7 +223,8 @@ struct ContractTests {
       "op": "keys", "ref": .null,
       "presses": .array([.object(["key": "Tab", "character": .null, "modifiers": .array(["shift"])]), .object(["key": "a", "character": "a", "modifiers": .array([])])]),
     ])
-    #expect(ContentRequest.locate(ref: PageRef(frames: [5, 3], local: 12)).json == ["op": "locate", "ref": "5:3:12"])
+    #expect(ContentRequest.locate(ref: PageRef(frames: [5, 3], local: 12), mark: nil).json == ["op": "locate", "ref": "5:3:12", "mark": .null])
+    #expect(ContentRequest.locate(ref: PageRef(frames: [], local: 4), mark: .type).json == ["op": "locate", "ref": "4", "mark": "type"])
     #expect(ContentRequest.readPage(filter: .interactive, maxChars: 100, ref: nil, depth: 3, viewport: true).json == ["op": "readPage", "filter": "interactive", "maxChars": .number(100), "ref": .null, "depth": .number(3), "viewport": .bool(true)])
     #expect(ContentRequest.pageText(maxChars: 100, format: .markdown, ref: PageRef(frames: [5], local: 2)).json == ["op": "pageText", "maxChars": .number(100), "format": "markdown", "ref": "5:2"])
     #expect(ContentRequest.scrollIntoView(ref: 7).json == ["op": "scrollIntoView", "ref": "7"])

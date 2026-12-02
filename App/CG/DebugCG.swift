@@ -10,7 +10,7 @@ extension Commands {
     var scroll: (Double, Double)?
 
     for ref in probe.refs {
-      let located = try await locateHittable(tab.id, ref)
+      let located = try await locateHittable(tab.id, ref, mark: nil)
       let position = (located.viewport.scrollX, located.viewport.scrollY)
 
       // Locate centers each element, so a second ref that scrolls the page has moved the first one.

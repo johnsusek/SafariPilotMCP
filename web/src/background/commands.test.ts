@@ -230,12 +230,12 @@ describe("runCommand", () => {
     });
   });
 
-  test("screenshot hides a pilot tab's glow for the capture", async () => {
+  test("screenshot hides a pilot tab's overlay for the capture", async () => {
     await piloting(async () => ({ id: 7 }));
     let order: string[] = [];
     fake.tabs.sendMessage.mockImplementation(
       async (_id: number, request: { shown: boolean }) => {
-        order.push(`glow ${request.shown}`);
+        order.push(`overlay ${request.shown}`);
       },
     );
     fake.tabs.captureVisibleTab.mockImplementation(async () => {
@@ -244,7 +244,7 @@ describe("runCommand", () => {
     });
     await run({ type: "screenshot", tabId: 7 });
     forget(7);
-    expect(order).toEqual(["glow false", "capture", "glow true"]);
+    expect(order).toEqual(["overlay false", "capture", "overlay true"]);
   });
 
   test("navigate answers after the tab completes loading", async () => {

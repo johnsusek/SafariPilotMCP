@@ -477,8 +477,8 @@ struct Commands {
 
   /// Locate, then refuse to act when the content script says the point would land on something else.
   /// Pressing needs the element on top, as a person would; focusing and typing reach a covered field too (npm's search box sits under an invisible button once typed in).
-  func locateHittable(_ tabId: Int, _ ref: PageRef, coveredOK: Bool = false) async throws -> LocateResult {
-    let located = try await content(tabId, .locate(ref: ref)).decode(LocateResult.self)
+  func locateHittable(_ tabId: Int, _ ref: PageRef, coveredOK: Bool = false, mark: ContentRequest.Mark?) async throws -> LocateResult {
+    let located = try await content(tabId, .locate(ref: ref, mark: mark)).decode(LocateResult.self)
 
     if !located.hitsTarget, !(coveredOK && located.covered) {
       let hint = located.covered ? "; key Enter or Space with this ref reaches it from the keyboard" : ""
@@ -505,7 +505,7 @@ struct Commands {
 
   private func click(_ tabId: Int?, _ ref: PageRef) async throws -> CLIReply {
     let tab = try await frontTab(tabId)
-    let located = try await locateHittable(tab.id, ref)
+    let located = try await locateHittable(tab.id, ref, mark: .click)
     try refuseSandboxed(located, "a click")
     let match: AXEngine.Match
 
@@ -618,7 +618,7 @@ struct Commands {
   /// Double, triple, right and modifier clicks have no trusted background path, so the content script dispatches them; no AX is involved, so the tab stays where it is in its window.
   private func syntheticClick(_ tabId: Int?, _ ref: PageRef, _ action: ClickAction, _ modifiers: [KeyChord.Modifier]) async throws -> CLIReply {
     let tab = try await call(.tab(tabId: tabId)).decode(TabResult.self).tab
-    let located = try await locateHittable(tab.id, ref)
+    let located = try await locateHittable(tab.id, ref, mark: .click)
     try refuseSandboxed(located, "a click")
     let held = modifiers.isEmpty ? "" : " with \(modifiers.map(\.rawValue).joined(separator: "+"))"
     let watch = await watchChanges(tab.id, ref)
@@ -642,7 +642,8 @@ struct Commands {
   /// Untrusted events never start Safari's own drag, so the content script plays one; no AX is involved, so the tab stays where it is in its window.
   private func drag(_ tabId: Int?, _ ref: PageRef, _ to: PageRef) async throws -> CLIReply {
     let tab = try await call(.tab(tabId: tabId)).decode(TabResult.self).tab
-    let located = try await locateHittable(tab.id, ref)
+    // The background marks a drag from where it started to where it ended.
+    let located = try await locateHittable(tab.id, ref, mark: nil)
     try refuseSandboxed(located, "a drag")
     let watch = await watchChanges(tab.id, ref)
     let response: JSONValue
@@ -729,7 +730,7 @@ struct Commands {
     }
 
     if let ref {
-      let located = try await content(tab.id, .locate(ref: ref)).decode(LocateResult.self)
+      let located = try await content(tab.id, .locate(ref: ref, mark: nil)).decode(LocateResult.self)
       let match = try await AXEngine.resolve(located, tab: tab)
       lines += matchLines(located, match)
       lines.append("chain to web area:\n\(AXEngine.describe(match.chain))")

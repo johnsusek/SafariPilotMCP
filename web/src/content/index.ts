@@ -6,12 +6,12 @@ import { drag } from "./drag";
 import { find, target } from "./find";
 import { focusRef } from "./focus";
 import { frameBox, hitFrame, listFrames } from "./frames";
-import { askPiloted, glow } from "./glow";
 import { announceInput, inspect, selectOption, setValue } from "./inspect";
 import { syntheticKeys } from "./keys";
 import { locate } from "./locate";
 import { installNetworkReader, takeBody } from "./network";
 import { syntheticClick } from "./mouse";
+import { askPiloted, mark, overlay } from "./overlay";
 import { installPageFetchReader, pageFetch } from "./pageFetch";
 import { pageText } from "./pageText";
 import { scroll, scrollIntoView } from "./scroll";
@@ -43,7 +43,8 @@ async function handle(request: ContentRequest): Promise<ContentResponse> {
       };
     if (request.op === "ping")
       return { ok: true, url: location.href, title: document.title };
-    if (request.op === "glow") return glow(request.shown);
+    if (request.op === "overlay") return await overlay(request.shown);
+    if (request.op === "mark") return mark(request.mark);
     if (request.op === "snapshot") return snapshot();
     if (request.op === "locate")
       return await locate(request.ref, request.clip, request.scroll);

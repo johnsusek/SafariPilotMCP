@@ -10,3 +10,8 @@ interface Uint8ArrayConstructor {
 }
 // Defined by web/build.mjs for the background bundle.
 declare let SAFARIPILOT_BUILD: string;
+// web/build.mjs loads SVG files as text.
+declare module "*.svg" {
+  let text: string;
+  export default text;
+}

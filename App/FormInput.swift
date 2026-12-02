@@ -52,7 +52,7 @@ extension Commands {
 
   /// Reads the value back from the page rather than the AX element, which WebKit may replace mid-call when focus changes the field's role (YouTube's search box).
   private func setText(_ tab: TabInfo, _ ref: PageRef, _ secure: Bool, _ text: String) async throws -> CLIReply {
-    let located = try await locateHittable(tab.id, ref, coveredOK: true)
+    let located = try await locateHittable(tab.id, ref, coveredOK: true, mark: .type)
     let match = try await AXEngine.resolve(located, tab: tab)
     let watch = await watchChanges(tab.id, ref)
     var focus = try await content(tab.id, .focus(ref: ref)).decode(FocusResult.self)
@@ -110,7 +110,7 @@ extension Commands {
 
     if control.kind == .radio, !wanted { throw Failure(.invalidArgument, "radio ref \(ref) cannot be unchecked directly; check another radio in its group") }
 
-    let located = try await locateHittable(tab.id, ref)
+    let located = try await locateHittable(tab.id, ref, mark: .click)
     let match = try await AXEngine.resolve(located, tab: tab)
     let watch = await watchChanges(tab.id, ref)
     let pressed = try await Timing.measure("press") { try AXEngine.press(match) }
@@ -153,7 +153,7 @@ extension Commands {
       return await withOutcome(CLIReply(ok: picked, text: text, data: .object(data), code: picked ? nil : .inputUnconfirmed), tab, since: acted, watch)
     }
 
-    let located = try await locateHittable(tab.id, ref)
+    let located = try await locateHittable(tab.id, ref, mark: .click)
     let match = try await AXEngine.resolve(located, tab: tab)
     let occurrence = options[..<index].filter { $0.label == option.label }.count
     let watch = await watchChanges(tab.id, ref)
@@ -297,7 +297,7 @@ extension Commands {
 
   /// compat: WebKit draws these inputs as separate AXIncrementor fields whose AXValue does not stick, so each field is focused and its digits typed as real keys; change fires when focus leaves, as after a person types.
   private func setDateTime(_ tab: TabInfo, _ ref: PageRef, _ kind: ControlKind, _ value: String, _ parts: [String: String]) async throws -> CLIReply {
-    let located = try await locateHittable(tab.id, ref, coveredOK: true)
+    let located = try await locateHittable(tab.id, ref, coveredOK: true, mark: .type)
     let match = try await AXEngine.resolve(located, tab: tab)
     let fields = try AXEngine.dateTimeFields(in: match)
     let titles = fields.map { $0.string(kAXTitleAttribute) ?? "" }

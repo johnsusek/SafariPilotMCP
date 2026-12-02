@@ -27,6 +27,7 @@ import type {
   FocusResult,
   KeysResult,
   FrameBoxResult,
+  Mark,
   InspectResult,
   PageTextResult,
   ReadPageResult,
@@ -631,7 +632,20 @@ async function dispatch(
     };
   }
 
-  if (request.op === "locate") return await locatePath(send, request.ref);
+  if (request.op === "locate") {
+    let located = await locatePath(send, request.ref);
+
+    // Not awaited: the marker is for the person watching, and the action should not wait on it.
+    if (request.mark && located.ok && (located.hitsTarget || located.covered)) {
+      let mark: Mark =
+        request.mark === "click"
+          ? { kind: "click", point: located.point }
+          : { kind: "type", rect: located.rect };
+      void send(0, { op: "mark", mark }).catch(() => {});
+    }
+
+    return located;
+  }
 
   if (request.op === "events") return await events(send, request);
 
@@ -691,7 +705,7 @@ async function dispatch(
     };
   }
 
-  let { path, frameId } = await owner(send, request.ref!);
+  let { path, frameId, view } = await owner(send, request.ref!);
 
   if (request.op === "drag") {
     let to = parsePath(request.to);
@@ -708,9 +722,14 @@ async function dispatch(
       ref: path.local,
       to: to.local,
     });
-    return dragged.ok
-      ? { ...(dragged as DragResult), ref: request.ref, to: request.to }
-      : inFrame(dragged, path);
+    if (!dragged.ok) return inFrame(dragged, path);
+
+    let { start, end, ...result } = dragged as DragResult;
+    void send(0, {
+      op: "mark",
+      mark: { kind: "drag", from: toTop(start, view), to: toTop(end, view) },
+    }).catch(() => {});
+    return { ...result, ref: request.ref, to: request.to };
   }
 
   if (request.op === "scroll") {

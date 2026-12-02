@@ -192,8 +192,8 @@ let pilot = (tabId: number) => {
   pending.delete(tabId);
   void save();
   updateListening();
-  // The page may have asked before its tab was piloted, so the glow is pushed too.
-  let request: ContentRequest = { op: "glow", shown: true };
+  // The page may have asked before its tab was piloted, so the overlay is pushed too.
+  let request: ContentRequest = { op: "overlay", shown: true };
   browser.tabs.sendMessage(tabId, request, { frameId: 0 }).catch(() => {});
 };
 

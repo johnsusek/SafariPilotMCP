@@ -16,7 +16,7 @@ extension Commands {
     let focusNode: AXNode
 
     if let ref {
-      let located = try await locateHittable(tab.id, ref, coveredOK: true)
+      let located = try await locateHittable(tab.id, ref, coveredOK: true, mark: .type)
       try refuseSandboxed(located, "a key press")
       let match = try await AXEngine.resolve(located, tab: tab)
       _ = try await content(tab.id, .focus(ref: ref))

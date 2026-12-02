@@ -314,6 +314,33 @@ describe("locatePath", () => {
   });
 });
 
+describe("runPage marks", () => {
+  test("a marked locate marks the click point or the field in top-frame px", async () => {
+    documents[200].answer = (request) =>
+      request.op === "locate" ? located([{ left: 5, top: 5 }]) : undefined;
+    await runPage(send, { op: "locate", ref: "5:3:12", mark: "click" });
+    expect(calls.at(-1)).toEqual([
+      0,
+      { op: "mark", mark: { kind: "click", point: { left: 35, top: 135 } } },
+    ]);
+    await runPage(send, { op: "locate", ref: "5:3:12", mark: "type" });
+    expect(calls.at(-1)).toEqual([
+      0,
+      { op: "mark", mark: { kind: "type", rect: rect(30, 130, 100, 20) } },
+    ]);
+  });
+
+  test("an unmarked or unreachable locate marks nothing", async () => {
+    documents[200].answer = (request) =>
+      request.op === "locate"
+        ? { ...located([{ left: 5, top: 5 }]), hitsTarget: false }
+        : undefined;
+    await runPage(send, { op: "locate", ref: "5:3:12", mark: "click" });
+    await runPage(send, { op: "locate", ref: "5:3:12", mark: null });
+    expect(calls.some(([, request]) => request.op === "mark")).toBe(false);
+  });
+});
+
 describe("reachFrames", () => {
   test("lists frames in document order within the caps", async () => {
     documents[0].frames.push(
@@ -972,12 +999,34 @@ describe("runPage reads", () => {
             html5: true,
             dropped: true,
             dispatched: [{ type: "drop", canceled: true, count: 1 }],
+            start: { left: 1, top: 2 },
+            end: { left: 3, top: 4 },
           }
         : undefined;
-    expect(
-      await runPage(send, { op: "drag", ref: "5:3:4", to: "5:3:9" }),
-    ).toMatchObject({ ok: true, ref: "5:3:4", to: "5:3:9", dropped: true });
-    expect(calls.at(-1)).toEqual([200, { op: "drag", ref: 4, to: 9 }]);
+    let dragged = await runPage(send, {
+      op: "drag",
+      ref: "5:3:4",
+      to: "5:3:9",
+    });
+    expect(dragged).toMatchObject({
+      ok: true,
+      ref: "5:3:4",
+      to: "5:3:9",
+      dropped: true,
+    });
+    expect(dragged).not.toHaveProperty("start");
+    expect(calls.at(-2)).toEqual([200, { op: "drag", ref: 4, to: 9 }]);
+    expect(calls.at(-1)).toEqual([
+      0,
+      {
+        op: "mark",
+        mark: {
+          kind: "drag",
+          from: { left: 31, top: 132 },
+          to: { left: 33, top: 134 },
+        },
+      },
+    ]);
     expect(
       await runPage(send, { op: "drag", ref: "5:3:4", to: "9" }),
     ).toMatchObject({ ok: false, code: "invalid_argument" });

@@ -35,6 +35,12 @@ Client ──stdio──▶ safaripilot mcp ──TCP 127.0.0.1:47821──▶ S
 - Every action is verified: click counts trusted clicks in the target frame, compat key counts trusted keydowns, synthetic key reports which presses the page canceled and which defaults ran, form_input reads the value back. A miss fails with `input_unconfirmed`.
 - After an action, a settle step waits up to 15 s for a page load the action started and reports where the tab landed.
 
+## Overlay
+
+- A pilot tab's top frame has an overlay: a glow in the macOS accent color around the edges, and the SafariPilot logo in the top-right corner. The overlay sits in a closed shadow root under an `aria-hidden`, `pointer-events: none` host, so reads, hit tests, Accessibility and the diff's MutationObserver never see it. Code: `web/src/content/overlay.ts`.
+- click, form_input and compat key mark where they land: a ripple at the click point, a highlight around the field, a dashed line from a drag's start to its end. The mark rides on the `locate` request, so it costs no extra round trip; the background marks a drag from the points the content script reports.
+- screenshot hides the overlay and waits for the frame that paints the change before capturing.
+
 ## Page diffs
 
 - click, form_input, key, drag and file_upload end with what they changed, so a follow-up read_page is rarely needed. Code: `web/src/content/changes.ts`, `diff` in `web/src/background/page.ts`, `withOutcome` and `changes` in `App/Commands.swift`.
