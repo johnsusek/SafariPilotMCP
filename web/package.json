@@ -11,14 +11,14 @@
     "lint": "oxlint --deny-warnings src build.mjs && prettier --check src build.mjs ../testpage ../testpage-items"
   },
   "devDependencies": {
-    "@types/chrome": "^0.3.7",
+    "@types/chrome": "^0.3.8",
     "esbuild": "^0.28.2",
     "happy-dom": "^21.0.4",
-    "oxlint": "^1.94.0",
+    "oxlint": "^1.95.0",
     "oxlint-tsgolint": "^7.0.2007",
     "prettier": "^3.10.1",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "acorn": "^8.19.0"
