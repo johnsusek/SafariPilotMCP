@@ -67,6 +67,13 @@ export async function withinAccess<Answer>(
   return answer as Answer;
 }
 
+// Whether Safari grants the tab's site, or every site when it withholds the address; unlike a script, asking never raises Safari's prompt.
+export async function granted(url: string | undefined) {
+  let site = siteOf(url);
+  let origins = [site === null ? "<all_urls>" : `${site}/*`];
+  return await browser.permissions.contains({ origins }).catch(() => false);
+}
+
 // Asked only after a page's top frame did not answer: a trivial script tells a site Safari has not granted from a tab whose content script is missing.
 // Probing ahead is never done, since asking about a site raises Safari's prompt for it.
 export async function probeAccess(tabId: number) {

@@ -5,7 +5,14 @@ import type {
   ContentResponse,
   FramesResult,
 } from "../shared/protocol";
-import { accessFailure, accessFrom, probeAccess, refusing } from "./access";
+import {
+  accessFailure,
+  accessFrom,
+  granted,
+  probeAccess,
+  refusing,
+  siteOf,
+} from "./access";
 import type { Failure } from "../shared/protocol";
 import {
   failureFrom,
@@ -52,15 +59,27 @@ async function sendToContent(
     )
     .then(async (reply) => {
       // Safari injects no content script on a site it has not granted, so a silent top frame may be that rather than a tab older than the extension.
+      // A tab with no web page loaded (blank, still loading, or in a window Safari is closing) refuses scripts too, so it answers as no content script and wait polls on.
       if (reply.ok || reply.code !== "no_content_script" || frameId !== 0)
         return reply;
 
+      let loading = tab.status === "loading";
+      let noPage: ContentResponse = {
+        ok: false,
+        error: `tab ${tab.id} has no loaded web page (${tab.url ? redactUrl(tab.url) : "no address"}${loading ? ", still loading" : ""}); wait for it to load, or open the URL in a new tab if it never does`,
+        code: "no_content_script",
+      };
+
+      if (tab.url && siteOf(tab.url) === null) return noPage;
+
+      if (await granted(tab.url)) return tab.url && !loading ? reply : noPage;
+
       let access = await probeAccess(tab.id);
 
-      if (access === "prompt" || access === "denied")
+      if (access === "prompt" || (access === "denied" && !loading))
         throw thrown(accessFailure(access, tab.id, tab.url));
 
-      return reply;
+      return access === "denied" ? noPage : reply;
     });
   return await withTimeout(
     response,

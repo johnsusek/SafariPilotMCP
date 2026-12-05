@@ -69,6 +69,9 @@ let fakeBrowser = () => ({
       "onErrorOccurred",
     ].map((name) => [name, { addListener: vi.fn(), removeListener: vi.fn() }]),
   ),
+  permissions: {
+    contains: vi.fn(async (_query: object) => false),
+  },
   scripting: {
     executeScript: vi.fn(async () => [
       { frameId: 0, result: { ok: true, json: "2" } },
@@ -572,6 +575,65 @@ describe("site access", () => {
     let result = await content({ op: "ping" });
     expect(fake.scripting.executeScript).toHaveBeenCalledWith(probe);
     expect(result).toMatchObject({ ok: false, code: "no_content_script" });
+  });
+
+  test("a silent tab with no loaded page on a granted site is not denied, and is not probed", async () => {
+    silent();
+    fake.permissions.contains.mockResolvedValue(true);
+    tabs[1] = { ...tabs[1], url: undefined, title: undefined };
+    let result = await content({ op: "find", name: "Go", role: "" });
+    expect(fake.permissions.contains).toHaveBeenCalledWith({
+      origins: ["<all_urls>"],
+    });
+    expect(fake.scripting.executeScript).not.toHaveBeenCalled();
+    expect(result).toMatchObject({
+      ok: false,
+      code: "no_content_script",
+      error: expect.stringMatching(
+        /^tab 6 has no loaded web page \(no address\)/,
+      ),
+    });
+    expect(
+      await content({ op: "waitFor", text: "Ready", selector: null }),
+    ).toMatchObject({ ok: true, match: null, pending: expect.any(String) });
+  });
+
+  test("a granted site with no content script keeps the new-tab advice without probing", async () => {
+    silent();
+    fake.permissions.contains.mockResolvedValue(true);
+    let result = await content({ op: "ping" });
+    expect(fake.permissions.contains).toHaveBeenCalledWith({
+      origins: ["https://site/*"],
+    });
+    expect(fake.scripting.executeScript).not.toHaveBeenCalled();
+    expect((result as { error: string }).error).toMatch(
+      /^no content script answered in tab 6/,
+    );
+  });
+
+  test("a refused tab that is still loading is pending, not denied", async () => {
+    silent();
+    fake.scripting.executeScript.mockRejectedValue(refusal);
+    tabs[1] = { ...tabs[1], status: "loading" };
+    expect(await content({ op: "ping" })).toMatchObject({
+      ok: false,
+      code: "no_content_script",
+      error: expect.stringMatching(/, still loading\);/),
+    });
+    expect(
+      await content({ op: "waitFor", text: "Ready", selector: null }),
+    ).toMatchObject({ ok: true, pending: expect.any(String) });
+  });
+
+  test("a page with nothing to grant is never probed", async () => {
+    silent();
+    tabs[1] = { ...tabs[1], url: "about:blank" };
+    expect(await content({ op: "ping" })).toMatchObject({
+      ok: false,
+      code: "no_content_script",
+    });
+    expect(fake.permissions.contains).not.toHaveBeenCalled();
+    expect(fake.scripting.executeScript).not.toHaveBeenCalled();
   });
 
   test("a probe failing some other way keeps the content failure", async () => {
