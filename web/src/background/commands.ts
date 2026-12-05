@@ -270,11 +270,26 @@ async function dispatch(command: NativeCommand): Promise<CommandResponse> {
         return tab;
       });
 
-    if (command.url !== null)
-      return await loadedTab(
-        async () => ({ ...(await create()), url: command.url! }),
-        true,
-      );
+    // A tab still on no web page at the load timeout never started loading, as when Safari hands back a tab in a window it is closing, so it is closed and made once more in a fresh window.
+    if (command.url !== null) {
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        let opened = await loadedTab(
+          async () => ({ ...(await create()), url: command.url! }),
+          true,
+        );
+
+        if (!opened.loading || siteOf(opened.tab.url) !== null) return opened;
+
+        await browser.tabs.remove(opened.tab.id).catch(() => {});
+        window = null;
+      }
+
+      throw thrown({
+        ok: false,
+        error: `Safari opened tabs for ${redactUrl(command.url)} twice and neither started loading within ${loadTimeoutMs / 1000} s, so both were closed`,
+        code: "failed",
+      });
+    }
 
     return {
       ok: true,

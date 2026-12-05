@@ -323,6 +323,48 @@ describe("runCommand", () => {
     expect(listeners.size).toBe(0);
   });
 
+  test("tabCreate closes a tab that never started loading and opens it again in a fresh window", async () => {
+    vi.useFakeTimers();
+    tabs = tabs.filter((tab) => tab.windowId !== 1);
+    fake.tabs.create.mockImplementation(async () => {
+      tabs.push({ ...tab(8, 1, true), url: undefined, title: undefined });
+      return tabs.at(-1);
+    });
+    fake.windows.create.mockImplementation(async () => {
+      tabs.push(tab(9, 3, true));
+      setTimeout(() => fireComplete(9), 0);
+      return { id: 3, tabs: [tabs.at(-1)!] };
+    });
+    let pending = create({ url: "https://new.test/", windowId: 1 });
+    await vi.advanceTimersByTimeAsync(loadTimeoutMs + 1);
+    expect(await pending).toMatchObject({
+      ok: true,
+      tab: { id: 9, windowId: 3 },
+      loading: false,
+    });
+    expect(fake.tabs.remove).toHaveBeenCalledWith(8);
+  });
+
+  test("tabCreate fails, naming the url, when neither tab starts loading", async () => {
+    vi.useFakeTimers();
+    let next = 20;
+    fake.windows.create.mockImplementation(async () => {
+      tabs.push({ ...tab(next, next, true), url: "", title: "" });
+      return { id: next++, tabs: [tabs.at(-1)!] };
+    });
+    let pending = create({ url: "https://new.test/" });
+    await vi.advanceTimersByTimeAsync(2 * loadTimeoutMs + 1);
+    expect(await pending).toMatchObject({
+      ok: false,
+      code: "failed",
+      error: expect.stringMatching(
+        /Safari opened tabs for https:\/\/new\.test\/ twice/,
+      ),
+    });
+    expect(fake.tabs.remove).toHaveBeenCalledWith(20);
+    expect(fake.tabs.remove).toHaveBeenCalledWith(21);
+  });
+
   test("tabCreate opens an unfocused window for a session without one, then reuses it", async () => {
     fake.windows.create.mockImplementation(async () => {
       tabs.push(tab(9, 3, true));
