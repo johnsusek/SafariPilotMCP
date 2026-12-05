@@ -268,7 +268,11 @@ export type SettleResult = {
   navigation: "none" | "load" | "sameDocument";
   loading: boolean;
 };
-export type ClosedResult = { ok: true; closed: number };
+export type ClosedResult = {
+  ok: true;
+  closed: number;
+  closedWindow: number | null;
+};
 export type ClosedTabsResult = { ok: true };
 export type ScreenshotResult = { ok: true; dataUrl: string; tab: TabInfo };
 

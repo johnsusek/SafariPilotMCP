@@ -139,6 +139,10 @@ async function frameNode(
 
 type KnownTab = chrome.tabs.Tab & { id: number };
 
+// Windows tabClose emptied, which Safari may still be tearing down when the next tabCreate runs.
+let closedWindows = new Set<number>();
+export let windowCloseMs = 2000;
+
 // A navigation that is still loading after the timeout fails; a created tab is answered as loading instead, since it exists and its caller must come to own it.
 // start answers with the tab as known before the load. When Safari holds the loaded tab behind its website access prompt, the load is still reported, with that tab
 // and access set, since the navigation happened and the caller should ask its user rather than repeat it.
@@ -210,7 +214,7 @@ async function dispatch(command: NativeCommand): Promise<CommandResponse> {
     // since a renumbered id can name another window and Safari can put a new window's tab into an existing window.
     let url = command.url ?? undefined;
     let ownOnly = async (windowId: number | null, newTab?: number) => {
-      if (windowId === null) return null;
+      if (windowId === null || closedWindows.has(windowId)) return null;
 
       let found = await browser.windows
         .get(windowId, { populate: true })
@@ -303,10 +307,32 @@ async function dispatch(command: NativeCommand): Promise<CommandResponse> {
     return { ok: true, tab: await tabInfo(await resolveTab(tab.id)) };
   }
 
+  // Closing a window's last tab closes the window after tabs.remove answers, so the close waits for it, and tabCreate never trusts that window again.
   if (command.type === "tabClose") {
     let tab = await resolveTab(command.tabId);
+    let window = await browser.windows
+      .get(tab.windowId, { populate: true })
+      .catch(() => null);
     await browser.tabs.remove(tab.id);
-    return { ok: true, closed: tab.id };
+
+    if (window?.tabs?.length !== 1)
+      return { ok: true, closed: tab.id, closedWindow: null };
+
+    closedWindows.add(tab.windowId);
+    let end = Date.now() + windowCloseMs;
+
+    while (Date.now() < end) {
+      let open = await browser.windows
+        .get(tab.windowId)
+        .then(() => true)
+        .catch(() => false);
+
+      if (!open) break;
+
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+
+    return { ok: true, closed: tab.id, closedWindow: tab.windowId };
   }
 
   if (command.type === "closeTabs") {

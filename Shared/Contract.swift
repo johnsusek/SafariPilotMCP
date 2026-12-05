@@ -201,7 +201,8 @@ struct SettleResult: Codable, Sendable {
 
   var line: String { "landed on \(tab.shownURL) \"\(tab.title)\"\(loading ? ", still loading after 15 s" : "")" }
 }
-struct ClosedResult: Codable, Sendable { let closed: Int }
+/// closedWindow is the window that closed with its last tab.
+struct ClosedResult: Codable, Sendable { let closed: Int; let closedWindow: Int? }
 struct ScreenshotResult: Codable, Sendable { let dataUrl: String; let tab: TabInfo }
 /// One console message: level is log, info, warn, error, debug or exception (an uncaught error or unhandled rejection); time is epoch ms, url the frame's document when logged, source the caller's url:line:column when known, frame the frame's path, "" for the top one.
 struct ConsoleEntry: Codable, Sendable, Equatable { let level: String; let text: String; let time: Double; let url: String; let source: String?; let frame: String }

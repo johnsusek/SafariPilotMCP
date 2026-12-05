@@ -9,8 +9,18 @@ struct SessionTabsTests {
     record.opened(tab(6, window: 3), by: "b")
     #expect(record.owns("a", 5) && !record.owns("a", 6))
     #expect(record.owns("b", 6) && !record.owns("b", 5))
-    record.closed(5)
+    record.closed(5, window: nil)
     #expect(!record.owns("a", 5))
+    #expect(record.sessions["a"]?.window == 2)
+  }
+
+  @Test func forgetsAWindowThatClosedWithItsLastTab() {
+    var record = SessionTabs()
+    record.opened(tab(5, window: 2), by: "a")
+    record.opened(tab(6, window: 3), by: "b")
+    record.closed(5, window: 2)
+    #expect(record.sessions["a"]?.window == nil)
+    #expect(record.sessions["b"]?.window == 3)
   }
 
   @Test func adoptsPopupsIntoTheOpenersSessionTransitively() {

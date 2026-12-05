@@ -28,8 +28,13 @@ struct SessionTabs: Equatable, Sendable {
     sessions[key]?.window = tab.windowId
   }
 
-  mutating func closed(_ tab: Int) {
-    for key in sessions.keys { sessions[key]?.tabs.remove(tab) }
+  /// window is the window that closed with the tab, which no session keeps as its own.
+  mutating func closed(_ tab: Int, window: Int?) {
+    for key in sessions.keys {
+      sessions[key]?.tabs.remove(tab)
+
+      if sessions[key]?.window == window { sessions[key]?.window = nil }
+    }
   }
 
   /// Forgets tabs no longer open, then gives each tab whose opener a session owns to that session, repeating so a popup's popup joins too. Returns each session's newly adopted tabs.

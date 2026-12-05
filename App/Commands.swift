@@ -348,8 +348,9 @@ struct Commands {
 
   private func tabClose(_ tabId: Int) async throws -> CLIReply {
     let response = try await call(.tabClose(tabId: tabId))
-    await MainActor.run { model.sessionTabs.closed(tabId) }
-    return try CLIReply(ok: true, text: "closed tab \(response.decode(ClosedResult.self).closed)", data: response)
+    let result = try response.decode(ClosedResult.self)
+    await MainActor.run { model.sessionTabs.closed(tabId, window: result.closedWindow) }
+    return CLIReply(ok: true, text: "closed tab \(result.closed)", data: response)
   }
 
   private func readPage(_ tabId: Int?, _ filter: ReadFilter, _ maxChars: Int, _ ref: PageRef?, _ depth: Int?, _ viewport: Bool) async throws -> CLIReply {

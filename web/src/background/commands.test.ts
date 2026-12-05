@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { accessDeadlineMs } from "./access";
-import { runCommand } from "./commands";
+import { runCommand, windowCloseMs } from "./commands";
 import { addressSettleMs, loadTimeoutMs } from "./load";
 import { forget, piloting } from "./network";
 import { resolveTab } from "./tabs";
@@ -487,8 +487,61 @@ describe("runCommand", () => {
     expect(await run({ type: "tabClose", tabId: 6 })).toEqual({
       ok: true,
       closed: 6,
+      closedWindow: null,
     });
     expect(fake.tabs.remove).toHaveBeenCalledWith(6);
+  });
+
+  test("tabClose of a window's last tab waits for the window to close, and tabCreate never reuses it", async () => {
+    vi.useFakeTimers();
+    tabs.push(tab(40, 40, true));
+    let get = fake.windows.get.getMockImplementation()!;
+    let gone = false;
+    fake.windows.get.mockImplementation(async (id, options) => {
+      if (id === 40 && gone) throw new Error("No window with id: 40");
+
+      return await get(id, options);
+    });
+    fake.tabs.remove.mockImplementation(async () => {
+      tabs = tabs.filter((each) => each.id !== 40);
+      setTimeout(() => (gone = true), 500);
+    });
+    let closing = run({ type: "tabClose", tabId: 40 });
+    await vi.advanceTimersByTimeAsync(400);
+    let settled = false;
+    void closing.then(() => (settled = true));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(await closing).toEqual({ ok: true, closed: 40, closedWindow: 40 });
+
+    // Safari hands back the new window's tab in the window it was closing.
+    gone = false;
+    fake.windows.create
+      .mockImplementationOnce(async () => {
+        tabs.push(tab(41, 40, true));
+        return { id: 40, tabs: [tabs.at(-1)!] };
+      })
+      .mockImplementationOnce(async () => {
+        tabs.at(-1)!.windowId = 42;
+        return { id: 42, tabs: [tabs.at(-1)!] };
+      });
+    expect(await create({ windowId: 40 })).toMatchObject({
+      ok: true,
+      tab: { id: 41, windowId: 42 },
+    });
+    expect(fake.windows.create).toHaveBeenLastCalledWith(
+      expect.objectContaining({ tabId: 41 }),
+    );
+    expect(fake.tabs.create).not.toHaveBeenCalled();
+  });
+
+  test("tabClose stops waiting for a window that never closes", async () => {
+    vi.useFakeTimers();
+    tabs.push(tab(43, 43, true));
+    let closing = run({ type: "tabClose", tabId: 43 });
+    await vi.advanceTimersByTimeAsync(windowCloseMs + 100);
+    expect(await closing).toEqual({ ok: true, closed: 43, closedWindow: 43 });
   });
 
   test("javascript runs in the resolved tab, and a syntax error fails the command", async () => {
