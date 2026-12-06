@@ -21,7 +21,7 @@ SafariPilot is a local MCP server for Safari on macOS. Your agent works in the S
 - A user logged in to the Mac's desktop. The app and Safari need a GUI session.
   
 > [!NOTE]
-> **Local only:** SafariPilot controls Safari on the same Mac as the MCP client. It can't drive a remote or cloud browser.
+> **Local only:** Safari has to be on the same Mac as the MCP client. Remote and cloud browsers aren't supported.
 
 ## Install
 
@@ -38,11 +38,11 @@ Open SafariPilot. It has a menu bar icon; choose **Settings…** there if you do
 1. In Safari, open **Settings > Extensions** and turn on **SafariPilot**.
 2. In SafariPilot's **General** pane, grant **Accessibility**.
 3. In the **Clients** pane, set up your client: For supported apps configuration is a single click. Use Other Clients if your app isn't listed.
-4. Ask your agent to open a page in Safari and click a link. Approve the client when SafariPilot asks.
+4. Ask your agent to open a page in Safari and click a link. Approve the client when asked.
 
 ### Updates
 
-SafariPilot automatically updates itself from the attested GitHub releases. Homebrew installs can also update with:
+Updates install automatically from the attested GitHub releases. Homebrew installs can also update with:
 
 ```bash
 brew upgrade --cask safaripilot
@@ -64,7 +64,7 @@ This builds SafariPilot, installs it in `/Applications`, opens it and links the 
 > **Agent permissions:** An agent acts as you on every site you're signed in to. It can read pages, submit forms and upload files there, as well as run JavaScript and read network requests. Review which clients you approve, and take care with sensitive accounts.
 
 - **Approve every client.** Each new client needs your approval. A client you always trust gets a credential in its MCP settings, so other software on your Mac can't pass itself off as that client.
-- **Tab isolation.** Each agent session gets its own Safari window and sees only the tabs it opened, plus any popups from those; SafariPilot closes them all when the session ends.
+- **Tab isolation.** Each agent session gets its own Safari window and sees only the tabs it opened, plus any popups from those; they all close when the session ends.
 - **Secure local connection.** The Safari extension, the app and the agent talk only over loopback, and every connection needs a secret token that changes each launch.
 - **Attested builds.** Releases are built, signed and notarized in GitHub Actions, which attests each DMG. This means you can verify the app you are running was built from the source code you can see on GitHub. Use `gh attestation verify SafariPilot-*.dmg --repo johnsusek/SafariPilotMCP` on a downloaded release, to verify the commit and workflow run that built it.
 - **Secrets stay hidden.** Page reads, URLs and network logs redact password fields, card numbers, tokens and cookies.
@@ -117,9 +117,9 @@ Tool times are the mean of every call in those runs. Claude in Chrome does its c
 
 ## Synthetic vs Trusted Input
 
-Pages can tell real user input ("trusted") from events created in JavaScript ("synthetic"), and some sites reject synthetic events. Nearly all of SafariPilot's input is trusted. The exceptions:
+Pages can tell real user input ("trusted") from events created in JavaScript ("synthetic"), and some sites reject synthetic events. Nearly all input is trusted. The exceptions:
 
-- **Always synthetic:** color inputs, `drag`, and double, triple, right and modifier clicks. SafariPilot can't send these as trusted input without taking your cursor or making Safari the active app.
+- **Always synthetic:** color inputs, `drag`, and double, triple, right and modifier clicks. Sending these as trusted input would take your cursor or make Safari the active app.
 - **Synthetic by default:** `key` presses (not `form_input` text entry) and `form_input` on dates, times, selects and sliders. `compat: true` makes them trusted but brings the pilot window in front of your other Safari windows, because Safari sends real key presses and native menus only to its frontmost window. Safari as a whole can still stay behind other apps.
 
 ## How it runs
