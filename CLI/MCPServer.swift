@@ -16,6 +16,9 @@ enum MCPServer {
 
     await server.withMethodHandler(ListTools.self) { _ in .init(tools: tools) }
     await server.withMethodHandler(CallTool.self) { params in await call(params) }
+    // ChatGPT lists resources from every server, ignoring capabilities, and marks the server failed when the method is missing.
+    await server.withMethodHandler(ListResources.self) { _ in .init(resources: []) }
+    await server.withMethodHandler(ListResourceTemplates.self) { _ in .init(templates: []) }
     try await server.start(transport: StdioTransport()) { info, _ in client.withLock { $0 = (info.name, info.version) } }
     log("ready with \(tools.count) tools")
     await server.waitUntilCompleted()
