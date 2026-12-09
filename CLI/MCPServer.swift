@@ -1,4 +1,5 @@
 import Foundation
+import Logging
 import MCP
 import Synchronization
 
@@ -19,7 +20,7 @@ enum MCPServer {
     // ChatGPT lists resources from every server, ignoring capabilities, and marks the server failed when the method is missing.
     await server.withMethodHandler(ListResources.self) { _ in .init(resources: []) }
     await server.withMethodHandler(ListResourceTemplates.self) { _ in .init(templates: []) }
-    try await server.start(transport: StdioTransport()) { info, _ in client.withLock { $0 = (info.name, info.version) } }
+    try await server.start(transport: LenientStdioTransport()) { info, _ in client.withLock { $0 = (info.name, info.version) } }
     log("ready with \(tools.count) tools")
     await server.waitUntilCompleted()
   }
@@ -100,6 +101,42 @@ enum MCPServer {
   }
 
   static func log(_ message: String) { FileHandle.standardError.write(Data("safaripilot mcp: \(message)\n".utf8)) }
+}
+
+/// Stdio transport that drops the client's experimental capabilities from initialize before the SDK decodes it.
+/// swift-sdk types them as [String: String] while the spec allows objects, and ChatGPT sends {"codex/auth-change": {}}, which fails the whole handshake.
+actor LenientStdioTransport: Transport {
+  private let stdio = StdioTransport()
+
+  nonisolated var logger: Logger { stdio.logger }
+
+  func connect() async throws { try await stdio.connect() }
+  func disconnect() async { await stdio.disconnect() }
+  func send(_ data: Data) async throws { try await stdio.send(data) }
+
+  func receive() -> AsyncThrowingStream<Data, Swift.Error> {
+    AsyncThrowingStream { continuation in
+      let task = Task {
+        do {
+          for try await data in await stdio.receive() { continuation.yield(Self.lenient(data)) }
+          continuation.finish()
+        } catch {
+          continuation.finish(throwing: error)
+        }
+      }
+      continuation.onTermination = { _ in task.cancel() }
+    }
+  }
+
+  static func lenient(_ data: Data) -> Data {
+    guard var message = try? JSONSerialization.jsonObject(with: data) as? [String: Any], message["method"] as? String == "initialize" else { return data }
+    guard var params = message["params"] as? [String: Any], var capabilities = params["capabilities"] as? [String: Any], capabilities["experimental"] != nil else { return data }
+
+    capabilities["experimental"] = nil
+    params["capabilities"] = capabilities
+    message["params"] = params
+    return (try? JSONSerialization.data(withJSONObject: message)) ?? data
+  }
 }
 
 /// This process's approval: the first command asks the app, which shows the dialog, and concurrent commands share that one ask.
