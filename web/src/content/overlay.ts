@@ -8,6 +8,7 @@ import type {
 
 // A pilot tab's top frame shows an edge glow in the person's accent color and a logo badge, and briefly marks where each action lands. It all sits in a closed
 // shadow root under an aria-hidden host, so page walks, Accessibility and hit tests never see it, and marking adds nothing the diff's MutationObserver sees.
+// Styles go through CSSOM and a constructed sheet, since a page CSP without 'unsafe-inline' blocks a <style> element and a style attribute even from a content script.
 let host: HTMLElement | null = null;
 let root: ShadowRoot | null = null;
 let markMs = 1400;
@@ -34,12 +35,13 @@ function attach() {
     ).join("");
   host = document.createElement(`${letters(4)}-${letters(6)}`);
   host.setAttribute("aria-hidden", "true");
-  host.setAttribute(
-    "style",
-    "all: initial !important; display: block !important; position: fixed !important; inset: 0 !important; z-index: 2147483647 !important; pointer-events: none !important;",
-  );
+  host.style.cssText =
+    "all: initial !important; display: block !important; position: fixed !important; inset: 0 !important; z-index: 2147483647 !important; pointer-events: none !important;";
   root = host.attachShadow({ mode: "closed" });
-  root.innerHTML = `<style>${style}</style><div class="glow"></div><div class="badge">${logo}</div>`;
+  let sheet = new CSSStyleSheet();
+  sheet.replaceSync(style);
+  root.adoptedStyleSheets = [sheet];
+  root.innerHTML = `<div class="glow"></div><div class="badge">${logo}</div>`;
   document.documentElement.append(host);
 }
 
