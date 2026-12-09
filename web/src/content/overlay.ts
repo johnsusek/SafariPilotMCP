@@ -43,9 +43,10 @@ function attach() {
   document.documentElement.append(host);
 }
 
-// A page that replaces its root element drops the host, so each request puts it back.
+// The app sends requests only to tabs a session owns, so any request shows the overlay: the piloted ask fails while the background wakes, and a page that replaces its root element drops the host.
 export function keepOverlay() {
-  if (host && !host.isConnected) attach();
+  if (window === window.top && document.documentElement && !host?.isConnected)
+    attach();
 }
 
 // A capture sees only what the page has painted, so hiding waits for the frame that paints it; a hidden page paints nothing, so it does not wait.
