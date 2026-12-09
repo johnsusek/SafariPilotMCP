@@ -25,7 +25,13 @@ import {
 import { runJavascript } from "./javascript";
 import { loadAfter, loadTimeoutMs, settle } from "./load";
 import type { NativeCommand } from "./native";
-import { isPilot, listRequests, piloting, requestDetail } from "./network";
+import {
+  isPilot,
+  listRequests,
+  pilot,
+  piloting,
+  requestDetail,
+} from "./network";
 import { runPageFetch } from "./pageFetch";
 import { runPage } from "./page";
 import { allTabs, resolveTab, tabInfo } from "./tabs";
@@ -424,6 +430,13 @@ async function dispatch(command: NativeCommand): Promise<CommandResponse> {
 export async function runCommand(
   command: NativeCommand,
 ): Promise<CommandResponse> {
+  if (
+    "tabId" in command &&
+    typeof command.tabId === "number" &&
+    command.type !== "tabClose"
+  )
+    pilot(command.tabId);
+
   try {
     return await dispatch(command);
   } catch (error) {

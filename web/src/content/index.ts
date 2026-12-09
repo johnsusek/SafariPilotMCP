@@ -11,7 +11,7 @@ import { syntheticKeys } from "./keys";
 import { locate } from "./locate";
 import { installNetworkReader, takeBody } from "./network";
 import { syntheticClick } from "./mouse";
-import { askPiloted, mark, overlay } from "./overlay";
+import { askPiloted, keepOverlay, mark, overlay } from "./overlay";
 import { installPageFetchReader, pageFetch } from "./pageFetch";
 import { pageText } from "./pageText";
 import { scroll, scrollIntoView } from "./scroll";
@@ -29,6 +29,8 @@ installPageFetchReader();
 let reads = new Set(["readPage", "pageText", "find", "target", "waitFor"]);
 
 async function handle(request: ContentRequest): Promise<ContentResponse> {
+  keepOverlay();
+
   try {
     if (
       reads.has(request.op) &&

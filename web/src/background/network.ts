@@ -184,7 +184,8 @@ let updateListening = () => {
   open.clear();
 };
 
-let pilot = (tabId: number) => {
+// The app sends commands only for tabs a session owns, so a command's tab is piloted even when this background lost it, such as after an extension reload.
+export let pilot = (tabId: number) => {
   if (pilotTabs.has(tabId)) return;
 
   pilotTabs.add(tabId);

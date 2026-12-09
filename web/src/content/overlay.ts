@@ -43,6 +43,11 @@ function attach() {
   document.documentElement.append(host);
 }
 
+// A page that replaces its root element drops the host, so each request puts it back.
+export function keepOverlay() {
+  if (host && !host.isConnected) attach();
+}
+
 // A capture sees only what the page has painted, so hiding waits for the frame that paints it; a hidden page paints nothing, so it does not wait.
 let painted = () =>
   Promise.race([
