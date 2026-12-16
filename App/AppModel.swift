@@ -84,10 +84,14 @@ final class AppModel {
 
       MainActor.assumeIsolated { self.noteSafariActivated() }
     }
+    // Each status read is a request to backgroundtaskmanagementd, and reading it every 3 seconds ran that daemon out of file
+    // descriptors, so read it only when the user may have changed it in System Settings.
+    Task {
+      for await _ in NotificationCenter.default.notifications(named: NSApplication.didBecomeActiveNotification) { loginItem = SMAppService.mainApp.status }
+    }
     Task {
       while true {
         axTrusted = AXIsProcessTrusted()
-        loginItem = SMAppService.mainApp.status
         await refreshExtensionState()
         gate.dropExited()
         let live = Set(gate.sessions.map(\.id))
